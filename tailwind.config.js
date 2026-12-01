@@ -1,0 +1,1 @@
+module.exports={content:['./**/*.php'],theme:{extend:{colors:{forest:'#0B3D2E',forest2:'#0E4A38',accent:'#FF6B00',paper:'#F6F7F2'}}}}
