@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: pkay-sales
+    env: docker
+    plan: free
+    region: oregon
+    buildCommand: docker build -t pkay-sales .
+    startCommand: php -S 0.0.0.0:$PORT -t /app
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pkay-sales-db
+          property: connectionString
+      - key: APP_ENV
+        value: production
+      - key: APP_URL
+        fromService:
+          type: web
+          name: pkay-sales
+          property: url
+
+databases:
+  - name: pkay-sales-db
+    databaseName: pkay_sales
+    user: pkay_user
+    plan: free
+    region: oregon
