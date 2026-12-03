@@ -29,8 +29,13 @@ function buildDsn(array $env): array {
     $url = $env['DATABASE_URL'] ?? '';
     if ($url) {
         $p = parse_url($url);
+        $dsn = "pgsql:host={$p['host']};port=" . ($p['port'] ?? 5432) . ";dbname=" . ltrim($p['path'], '/');
+        // Render's managed PostgreSQL requires SSL
+        if (str_contains($p['host'] ?? '', 'render.com')) {
+            $dsn .= ';sslmode=require';
+        }
         return [
-            'dsn'  => "pgsql:host={$p['host']};port=" . ($p['port'] ?? 5432) . ";dbname=" . ltrim($p['path'], '/'),
+            'dsn'  => $dsn,
             'user' => $p['user'] ?? '',
             'pass' => $p['pass'] ?? '',
         ];

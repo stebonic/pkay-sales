@@ -17,7 +17,7 @@ function getPDO(): \PDO {
         error_log("PDO Error: " . $e->getMessage());
         http_response_code(503);
         header('Content-Type: text/html; charset=utf-8');
-        die('<h1 style="font-family:sans-serif;padding:2rem">Database unavailable — check your .env configuration.</h1><p style="color:#666">DSN=' . htmlspecialchars(DB_DSN ?? 'UNDEFINED') . ', User=' . htmlspecialchars(DB_USER ?? 'UNDEFINED') . ', Error=' . htmlspecialchars($e->getMessage()) . '</p>');
+        die('<h1 style="font-family:sans-serif;padding:2rem">Database unavailable — check your .env configuration.</h1>');
     }
     return $pdo;
 }
