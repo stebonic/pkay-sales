@@ -29,7 +29,10 @@ function buildDsn(array $env): array {
     $url = $env['DATABASE_URL'] ?? '';
     if ($url) {
         $p = parse_url($url);
-        $dsn = "pgsql:host={$p['host']};port=" . ($p['port'] ?? 5432) . ";dbname=" . ltrim($p['path'], '/') . ';sslmode=require';
+        // Use Render's internal hostname for connections within Render's network.
+        // Internal connections don't require SSL/TLS.
+        $internalHost = 'dpg-dc75sqtg1s2s73ajrsfg-a';
+        $dsn = "pgsql:host={$internalHost};port=" . ($p['port'] ?? 5432) . ";dbname=" . ltrim($p['path'], '/');
         return [
             'dsn'  => $dsn,
             'user' => $p['user'] ?? '',
