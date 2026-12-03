@@ -29,7 +29,7 @@ function buildDsn(array $env): array {
     $url = $env['DATABASE_URL'] ?? '';
     if ($url) {
         $p = parse_url($url);
-        $dsn = "pgsql:host={$p['host']};port=" . ($p['port'] ?? 5432) . ";dbname=" . ltrim($p['path'], '/');
+        $dsn = "pgsql:host={$p['host']};port=" . ($p['port'] ?? 5432) . ";dbname=" . ltrim($p['path'], '/') . ';sslmode=require';
         return [
             'dsn'  => $dsn,
             'user' => $p['user'] ?? '',
