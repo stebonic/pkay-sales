@@ -19,6 +19,11 @@ if (file_exists($envFile)) {
     }
 }
 
+// System environment variables override .env file (for Render/Platform deployment)
+foreach ($_ENV as $k => $v) {
+    $env[$k] = $v;
+}
+
 // DB connection — parse DATABASE_URL if set, else use individual vars
 function buildDsn(array $env): array {
     $url = $env['DATABASE_URL'] ?? '';

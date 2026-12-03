@@ -1,12 +1,10 @@
-FROM php:8.3-apache
+FROM php:8.3-cli
 
 # Install PostgreSQL client and required extensions
 RUN apt-get update && apt-get install -y \
     libpq-dev \
-    && docker-php-ext-install pdo pdo_pgsql
-
-# Enable Apache mod_rewrite (needed for .htaccess routing)
-RUN a2enmod rewrite
+    zlib1g-dev \
+    && docker-php-ext-install pdo pdo_pgsql mbstring
 
 # Set working directory
 WORKDIR /app
@@ -14,8 +12,8 @@ WORKDIR /app
 # Copy project files
 COPY . .
 
-# Expose port 80 for Render
-EXPOSE 80
+# Expose port for Render (Render injects $PORT at runtime)
+EXPOSE 8000
 
-# Start Apache in foreground
-CMD ["apache2-foreground"]
+# Start PHP built-in server on Render's PORT
+CMD php -S 0.0.0.0:$PORT -t /app
