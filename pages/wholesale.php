@@ -8,23 +8,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['rfq'])) {
         $msg = 'Too many RFQ requests. Please wait a few minutes before trying again.';
     } else {
         verify_csrf();
-        $qty = (int)($_POST['qty'] ?? 0);
-        $pid = (int)($_POST['product_id'] ?? 0);
+        $qty   = (int)($_POST['qty'] ?? 0);
+        $pid   = (int)($_POST['product_id'] ?? 0);
+        $name  = mb_substr(trim($_POST['name'] ?? ''), 0, 100);
+        $phone = mb_substr(trim($_POST['phone'] ?? ''), 0, 50);
         if ($qty < 1) {
             $msg = 'Qty must be >= 1';
+        } elseif ($name === '' || $phone === '') {
+            $msg = 'Please enter your name and phone.';
         } else {
             $pr = getProductById($pdo, $pid);
             if ($pr) {
                 $moq = (int)$pr['moq'];
                 if ($qty < $moq) $qty = $moq;
                 createQuote($pdo, [
-                    'pid' => $pid,
-                    'name' => $pr['name'],
-                    'qty' => $qty,
-                    'cname' => mb_substr(trim($_POST['name'] ?? ''), 0, 100),
-                    'phone' => mb_substr(trim($_POST['phone'] ?? ''), 0, 50),
-                    'town' => mb_substr(trim($_POST['town'] ?? 'Kumasi'), 0, 100),
-                    'note' => mb_substr(trim($_POST['note'] ?? ''), 0, 500),
+                    'product_id'    => $pid,
+                    'product_name'  => $pr['name'],
+                    'qty'           => $qty,
+                    'customer_name' => $name,
+                    'phone'         => $phone,
+                    'town'          => mb_substr(trim($_POST['town'] ?? 'Kumasi'), 0, 100),
+                    'note'          => mb_substr(trim($_POST['note'] ?? ''), 0, 500),
                 ]);
                 $msg = 'Bulk quote request sent';
             } else {
@@ -35,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['rfq'])) {
 }
 
 $all = $pdo->query("SELECT * FROM products WHERE category='Electrical & Lighting' ORDER BY sold DESC")->fetchAll();
-$quotes = $pdo->query("SELECT * FROM quotes ORDER BY created_at DESC LIMIT 5")->fetchAll();
+$quotes = $pdo->query("SELECT product_name, qty, status FROM quotes ORDER BY created_at DESC LIMIT 5")->fetchAll();
 ?>
 <h1 class="text-3xl font-extrabold">Bulk buying, without the middlemen.</h1>
 <p>Order for your shop, school, church, NGO or event. Transparent tier pricing, one invoice, one delivery.</p>
@@ -56,10 +60,12 @@ $quotes = $pdo->query("SELECT * FROM quotes ORDER BY created_at DESC LIMIT 5")->
 </form>
 <?php if (isset($_GET['calc_id'])):
     $cp = getProductById($pdo, (int)$_GET['calc_id']);
-    $ct = (int)($_GET['cartons'] ?? 1);
-    $pcs = pcsPerCarton($cp) * $ct;
-    $disc = cartonDiscount($ct);
-    $total = $cp['carton_price'] * $ct * (1 - $disc); ?>
+    $ct = max(1, (int)($_GET['cartons'] ?? 1));
+    if ($cp):
+        $pcsPerCtn = (int)($cp['pcs_per_carton'] ?? ((int)$cp['pcs_box'] * (int)$cp['box_ctn']));
+        $pcs   = $pcsPerCtn * $ct;
+        $disc  = cartonDiscount($ct);
+        $total = (float)$cp['carton_price'] * $ct * (1 - $disc); ?>
 <div class="mt-3">
 <?= $ct ?> carton(s) = <?= $pcs ?> pcs • Discount <?= round($disc * 100) ?>% • Total <b><?= money($total) ?></b>
 </div>
@@ -71,6 +77,9 @@ $quotes = $pdo->query("SELECT * FROM quotes ORDER BY created_at DESC LIMIT 5")->
 <input type="hidden" name="qty" value="<?= $ct ?>">
 <button type="submit" class="btn-accent mt-2 inline-block">Add these cartons to cart</button>
 </form>
+<?php else: ?>
+<div class="mt-3 text-sm text-red-600">Product not found.</div>
+<?php endif; ?>
 <?php endif; ?>
 </div>
 
@@ -98,7 +107,7 @@ $quotes = $pdo->query("SELECT * FROM quotes ORDER BY created_at DESC LIMIT 5")->
 <p class="text-sm">1-4 pcs Retail • MOQ+ Wholesale/pc • 1 Carton Carton price • 10+ Cartons Save 5% • 50+ Cartons Save 10%</p>
 
 <h2 class="font-bold mt-6">Recent RFQs (last 5)</h2>
-<div class="card mt-2"><?php foreach ($quotes as $qq) echo "<div>".e($qq['product_name'])." — ".e($qq['qty'])." pcs — ".e($qq['customer_name'])." — ".e($qq['status'])."</div>"; ?></div>
+<div class="card mt-2"><?php foreach ($quotes as $qq) echo "<div>".e($qq['product_name'])." — ".e((string)$qq['qty'])." pcs — ".e($qq['status'])."</div>"; ?></div>
 
 <h2 class="font-bold mt-6">Wholesale Catalogue</h2>
 <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-3"><?php foreach ($all as $p) echo productCard($p); ?></div>

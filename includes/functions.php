@@ -3,8 +3,8 @@ require_once dirname(__DIR__) . '/config.php';
 require_once dirname(__DIR__) . '/db/connection.php';
 require_once dirname(__DIR__) . '/includes/csrf.php';
 
-function money(float $v): string {
-    return 'GH₵' . number_format($v, 2);
+function money(?float $v): string {
+    return 'GH₵' . number_format($v ?? 0.0, 2);
 }
 
 function retailPrice(float $wholesale): float {
@@ -288,8 +288,31 @@ function getOrders(\PDO $pdo, ?int $limit = null): array {
     FROM orders o
     LEFT JOIN order_items oi ON oi.order_id = o.id
     GROUP BY o.id ORDER BY o.created_at DESC";
-    if ($limit) $sql .= " LIMIT $limit";
-    return $pdo->query($sql)->fetchAll();
+    if ($limit) { $sql .= " LIMIT :limit"; }
+    $stmt = $pdo->prepare($sql);
+    if ($limit) { $stmt->bindValue('limit', (int)$limit, \PDO::PARAM_INT); }
+    $stmt->execute();
+    return $stmt->fetchAll();
+}
+
+function getOrdersByIds(\PDO $pdo, array $ids, int $limit = 20): array {
+    $ids = array_values(array_unique(array_map('intval', $ids)));
+    if (!$ids) return [];
+    $ph = [];
+    foreach ($ids as $i => $id) { $ph[] = ':id' . $i; }
+    $sql = "SELECT o.*, json_agg(json_build_object(
+        'product_name',oi.product_name,'mode',oi.mode,'qty',oi.qty,
+        'total_pcs',oi.total_pcs,'unit_price',oi.unit_price,'line_total',oi.line_total
+    )) as items
+    FROM orders o
+    LEFT JOIN order_items oi ON oi.order_id = o.id
+    WHERE o.id IN (" . implode(',', $ph) . ")
+    GROUP BY o.id ORDER BY o.created_at DESC LIMIT :limit";
+    $stmt = $pdo->prepare($sql);
+    foreach ($ids as $i => $id) { $stmt->bindValue(':id' . $i, (int)$id, \PDO::PARAM_INT); }
+    $stmt->bindValue(':limit', $limit, \PDO::PARAM_INT);
+    $stmt->execute();
+    return $stmt->fetchAll();
 }
 
 function createQuote(\PDO $pdo, array $data): int {
@@ -310,8 +333,11 @@ function createQuote(\PDO $pdo, array $data): int {
 
 function getQuotes(\PDO $pdo, ?int $limit = null): array {
     $sql = "SELECT q.*, p.name as product_full_name FROM quotes q LEFT JOIN products p ON p.id=q.product_id ORDER BY q.created_at DESC";
-    if ($limit) $sql .= " LIMIT $limit";
-    return $pdo->query($sql)->fetchAll();
+    if ($limit) { $sql .= " LIMIT :limit"; }
+    $stmt = $pdo->prepare($sql);
+    if ($limit) { $stmt->bindValue('limit', (int)$limit, \PDO::PARAM_INT); }
+    $stmt->execute();
+    return $stmt->fetchAll();
 }
 
 function createMessage(\PDO $pdo, array $data): void {
@@ -334,6 +360,24 @@ function wishlistCount(): int {
 
 function imageUrl(string $key): string {
     return '/assets/img/' . basename($key);
+}
+
+/**
+ * Resolve a product image_key to a public URL.
+ *
+ * Seed data stores keys WITH an extension ("pillar.png"); admin uploads store
+ * generated names WITH an extension. Older templates appended ".png"
+ * unconditionally, producing "pillar.png.png". This normalises both forms.
+ */
+function productImage(?string $key): string {
+    $key = basename(trim((string)$key));
+    if ($key === '' || $key === '.' || $key === '..') {
+        $key = 'pillar.png';
+    }
+    if (!preg_match('/\.(png|jpe?g|webp|gif)$/i', $key)) {
+        $key .= '.png';
+    }
+    return '/assets/img/' . $key;
 }
 
 function categoryComingSoon(string $cat): bool {
@@ -452,11 +496,11 @@ function productCard(array $p): string {
 
     $moqBadge = $moq > 1 ? '<span class="badge badge-green absolute top-2 left-2">MOQ ' . esc((string)$moq) . '</span>' : '';
 
-    return '<a href="' . esc($url) . '" class="card flex flex-col hover:shadow-md transition-shadow">
-      <div class="relative">' . $img . $moqBadge . '</div>
+    return '<div class="card flex flex-col hover:shadow-md transition-shadow">
+      <a href="' . esc($url) . '" class="block relative">' . $img . $moqBadge . '</a>
       <div class="p-3 flex flex-col flex-1">
         <div class="text-xs text-gray-400 mb-1">' . esc($p['brand'] ?? '') . ' · ' . esc($p['subcategory'] ?? '') . '</div>
-        <div class="text-sm font-semibold text-gray-800 leading-tight mb-2 line-clamp-2">' . esc($p['name']) . '</div>
+        <a href="' . esc($url) . '" class="text-sm font-semibold text-gray-800 leading-tight mb-2 line-clamp-2">' . esc($p['name']) . '</a>
         ' . $priceHtml . '
         <div class="text-xs text-gray-400 mt-2">⭐ ' . esc((string)$p['rating']) . ' · ' . esc((string)$p['sold']) . ' sold</div>
         <form method="post" action="?page=cart" class="mt-3">
@@ -468,5 +512,5 @@ function productCard(array $p): string {
         <button type="submit" class="btn-primary btn-sm flex-1 text-center text-xs w-full">Add to Cart</button>
         </form>
       </div>
-    </a>';
+    </div>';
 }

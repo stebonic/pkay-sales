@@ -1,4 +1,5 @@
 <?php
+$pageTitle = !empty($_GET['category']) ? trim($_GET['category']) . ' — PKAY Sales' : 'Shop All — PKAY Sales';
 require_once __DIR__ . '/../includes/header.php';
 
 $category  = trim($_GET['category']  ?? '');
@@ -9,8 +10,9 @@ $sort      = $_GET['sort'] ?? 'popular';
 $pageN     = max(1, (int)($_GET['p'] ?? 1));
 $perPage   = 24;
 $off       = ($pageN - 1) * $perPage;
+$pg        = $pageN;
 
-$pageTitle = $category ? esc($category) . ' — PKAY Sales' : 'Shop All — PKAY Sales';
+$pageTitle = $category ? $category . ' — PKAY Sales' : 'Shop All — PKAY Sales';
 
 $opts = ['category' => $category, 'q' => $q, 'bulk_only' => $bulk_only, 'in_stock' => $in_stock, 'sort' => $sort, 'limit' => $perPage, 'offset' => $off];
 $products = getProducts($pdo, $opts);
@@ -50,10 +52,10 @@ $pages    = $total > 0 ? (int)ceil($total / $perPage) : 1;
     <div class="font-bold text-sm text-gray-700 mb-2">Sort By</div>
     <select name="sort" class="input text-xs">
         <option value="popular" <?= $sort === 'popular' ? 'selected' : '' ?>>Popular</option>
-        <option value="low" <?= $sort === 'low' ? 'selected' : '' ?>>Price low-high</option>
-        <option value="high" <?= $sort === 'high' ? 'selected' : '' ?>>Price high-low</option>
+        <option value="price_asc" <?= $sort === 'price_asc' ? 'selected' : '' ?>>Price low-high</option>
+        <option value="price_desc" <?= $sort === 'price_desc' ? 'selected' : '' ?>>Price high-low</option>
         <option value="rating" <?= $sort === 'rating' ? 'selected' : '' ?>>Rating</option>
-        <option value="new" <?= $sort === 'new' ? 'selected' : '' ?>>Newest</option>
+        <option value="newest" <?= $sort === 'newest' ? 'selected' : '' ?>>Newest</option>
     </select>
 </div>
 <button class="btn-primary w-full text-sm">Filter</button>

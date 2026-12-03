@@ -24,22 +24,25 @@ if ($count > 0) {
 } else {
     $sqlFile = __DIR__ . '/seed_products.sql';
     if (!file_exists($sqlFile)) {
-        echo "ERROR: seed_products.sql not found.\n";
+        fwrite(STDERR, "ERROR: seed_products.sql not found.\n");
         exit(1);
     }
-    $sql = file_get_contents($sqlFile);
-    $statements = array_filter(array_map('trim', explode(";\n", $sql)));
+    $sql = (string)file_get_contents($sqlFile);
+    // Split on a semicolon at end of line (CRLF-safe); skip empty chunks.
+    $statements = preg_split('/;\s*(?:\r?\n|$)/', $sql) ?: [];
     $n = 0;
     $pdo->beginTransaction();
     try {
         foreach ($statements as $s) {
-            if ($s) { $pdo->exec($s); $n++; }
+            $s = trim($s);
+            if ($s !== '') { $pdo->exec($s); $n++; }
         }
         $pdo->commit();
         echo "Seeded $n products.\n";
-    } catch (Exception $e) {
+    } catch (\Throwable $e) {
         $pdo->rollBack();
-        echo "Error seeding products: " . $e->getMessage() . "\n";
+        fwrite(STDERR, "Error seeding products: " . $e->getMessage() . "\n");
+        exit(1);
     }
 }
 

@@ -1,11 +1,11 @@
 services:
   - type: web
     name: pkay-sales
-    env: docker
+    runtime: docker
     plan: free
     region: oregon
-    buildCommand: docker build -t pkay-sales .
-    startCommand: php -S 0.0.0.0:$PORT -t /app
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
     envVars:
       - key: DATABASE_URL
         fromDatabase:

@@ -1,23 +1,36 @@
 <?php
 require_once __DIR__ . '/../config.php';
 
-function getPDO(): \PDO {
+/**
+ * Open a PDO connection. Throws on failure so callers (e.g. db/migrate.php)
+ * can retry while the database is still starting up.
+ */
+function dbConnect(): \PDO {
     static $pdo = null;
-    if ($pdo !== null) return $pdo;
-    if (!defined('DB_DSN')) {
-        require_once dirname(__DIR__) . '/config.php';
+    if ($pdo instanceof \PDO) {
+        return $pdo;
     }
+    $pdo = new \PDO(DB_DSN, DB_USER, DB_PASS, [
+        \PDO::ATTR_ERRMODE            => \PDO::ERRMODE_EXCEPTION,
+        \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC,
+        \PDO::ATTR_EMULATE_PREPARES   => false,
+        \PDO::ATTR_TIMEOUT            => 10,
+    ]);
+    return $pdo;
+}
+
+/**
+ * Request-safe connection wrapper. On failure logs the real error and serves
+ * a generic 503 page so credentials / DSN never leak to visitors.
+ */
+function getPDO(): \PDO {
     try {
-        $pdo = new \PDO(DB_DSN, DB_USER, DB_PASS, [
-            \PDO::ATTR_ERRMODE            => \PDO::ERRMODE_EXCEPTION,
-            \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC,
-            \PDO::ATTR_EMULATE_PREPARES   => false,
-        ]);
-    } catch (\PDOException $e) {
-        error_log("PDO Error: " . $e->getMessage());
+        return dbConnect();
+    } catch (\Throwable $e) {
+        error_log('Database connection failed: ' . $e->getMessage());
         http_response_code(503);
         header('Content-Type: text/html; charset=utf-8');
-        die('<h1 style="font-family:sans-serif;padding:2rem">Database unavailable — check your .env configuration.</h1><p style="color:#666">DSN=' . htmlspecialchars(DB_DSN ?? 'UNDEFINED') . ', User=' . htmlspecialchars(DB_USER ?? 'UNDEFINED') . ', Error=' . htmlspecialchars($e->getMessage()) . '</p>');
+        die('<h1 style="font-family:sans-serif;padding:2rem">Service temporarily unavailable</h1>'
+            . '<p style="color:#666;font-family:sans-serif;padding:0 2rem">The store database could not be reached. Please try again shortly.</p>');
     }
-    return $pdo;
 }

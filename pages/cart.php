@@ -67,8 +67,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($action === 'delivery') {
-        $_SESSION['delivery_fee'] = (float)($_POST['delivery'] ?? 0);
-        $_SESSION['delivery_label'] = $_POST['delivery_label'] ?? '';
+        $allowedDelivery = ['pickup', 'standard', 'express', 'nationwide'];
+        $choice = (string)($_POST['delivery'] ?? 'standard');
+        $_SESSION['delivery'] = in_array($choice, $allowedDelivery, true) ? $choice : 'standard';
+        unset($_SESSION['delivery_fee'], $_SESSION['delivery_label']);
+        header('Location: ?page=cart');
+        exit;
     }
 }
 
@@ -81,7 +85,7 @@ $t = cartTotals($pdo, $_SESSION['cart'] ?? [], $settings);
 <div class="lg:col-span-2 space-y-3">
 <?php foreach ($t['lines'] as $k => $ln): $p = $ln['product']; $key = $p['id'] . '_' . $ln['mode']; ?>
 <div class="card flex gap-3">
-<img src="/assets/img/<?=e($p['image_key'] ?: 'pillar')?>.png" onerror="this.onerror=null;this.src='/assets/img/pillar.png'" class="w-20 h-20 object-cover rounded">
+<img src="<?=e(productImage($p['image_key'] ?? null))?>" data-fallback="/assets/img/pillar.png" class="w-20 h-20 object-cover rounded">
 <div class="flex-1">
 <b><?=e($p['name'])?></b>
 <div class="text-sm"><?=e(ucfirst($ln['mode']))?> • <?=money($ln['unit'])?> each<?php if ($ln['mode'] === 'carton') echo " • {$ln['qty']} carton(s) = {$ln['pcs']} pcs • " . money($ln['unit']) . " / carton"; ?></div>
@@ -120,17 +124,19 @@ $t = cartTotals($pdo, $_SESSION['cart'] ?? [], $settings);
 </form>
 
 <form method="post" class="mt-3 space-y-1">
-<?php $fees = [['Pickup Free', 0], ['Standard', $settings['standard_fee']], ['Express', $settings['express_fee']], ['Nationwide', $settings['nationwide_fee']]]; foreach ($fees as $f): ?>
+<?php
+$currentDelivery = $_SESSION['delivery'] ?? 'standard';
+$fees = [['Pickup Free', 'pickup', 0], ['Standard', 'standard', $settings['standard_fee']], ['Express', 'express', $settings['express_fee']], ['Nationwide', 'nationwide', $settings['nationwide_fee']]];
+foreach ($fees as $f):
+?>
 <label class="flex gap-2">
-<input type="radio" name="delivery" value="<?=e($f[1])?>" <?= $t['delivery'] == $f[1] ? 'checked' : '' ?> onchange="this.form.submit()">
-<?=e($f[0])?> — <?=money($f[1])?>
+<input type="radio" name="delivery" value="<?=e($f[1])?>" <?= $currentDelivery === $f[1] ? 'checked' : '' ?> data-autosubmit="1">
+<?=e($f[0])?> — <?=money((float)$f[2])?>
 </label>
 <?php endforeach; ?>
 <input type="hidden" name="action" value="delivery">
 <?= csrf_field() ?>
 </form>
-
-<button name="update" class="btn-outline mt-3">Update Cart</button>
 <a href="?page=checkout" class="btn-accent block text-center mt-2">Proceed to Checkout</a>
 </div>
 </div>

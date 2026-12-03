@@ -53,9 +53,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['place'])) {
                     'total' => $t['total'],
                 ], $items);
 
-                $on = $pdo->query("SELECT order_number FROM orders WHERE id=$orderId")->fetchColumn();
+                $onStmt = $pdo->prepare("SELECT order_number FROM orders WHERE id=:id");
+                $onStmt->execute(['id' => $orderId]);
+                $on = $onStmt->fetchColumn();
                 $_SESSION['cart'] = [];
                 $_SESSION['last_order'] = $on;
+                $_SESSION['my_orders'] = array_values(array_unique(array_merge($_SESSION['my_orders'] ?? [], [$orderId])));
                 unset($_SESSION['promo'], $_SESSION['delivery']);
                 header('Location: ?page=orders&placed=1');
                 exit;
@@ -71,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['place'])) {
 <h1 class="text-3xl font-extrabold">Checkout</h1><?php if (!empty($err)) echo "<div class='bg-red-100 p-3 rounded mt-2'>".e($err)."</div>"; if (!$t['lines']) echo "<p class='mt-4'>Your cart is empty</p>"; else {?>
 <form method="post" class="grid md:grid-cols-2 gap-4 mt-4">
 <?= csrf_field() ?>
-<input type="hidden" name="action" value="place">
+<input type="hidden" name="place" value="1">
 <div class="card space-y-2">
 <label class="label">Full Name *</label>
 <input name="customer_name" required class="input" placeholder="Kwame Asante">

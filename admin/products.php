@@ -13,36 +13,40 @@ if ($editId) {
     $edit = $stmt->fetch();
 }
 
-// Handle image upload
+// Handle image upload (runs as part of the Save Product submission)
 $uploadMsg = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_image'])) {
-    verify_csrf();
-    $targetDir = __DIR__ . '/../assets/img/';
-    if (!is_dir($targetDir)) mkdir($targetDir, 0755, true);
-    
-    if (isset($_FILES['product_image']) && $_FILES['product_image']['error'] === UPLOAD_ERR_OK) {
-        $file = $_FILES['product_image'];
-        $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
+    verify_csrf(); // before any filesystem side effect
+    $file = $_FILES['product_image'] ?? null;
+    $err  = $file['error'] ?? UPLOAD_ERR_NO_FILE;
+    if ($file && $err === UPLOAD_ERR_OK) {
+        $targetDir = __DIR__ . '/../assets/img/';
+        if (!is_dir($targetDir)) mkdir($targetDir, 0755, true);
+        $ext = strtolower(pathinfo((string)$file['name'], PATHINFO_EXTENSION));
         $allowed = ['jpg','jpeg','png','webp','gif'];
-        if (!in_array($ext, $allowed)) {
+        if (!in_array($ext, $allowed, true)) {
             $uploadMsg = 'error:Invalid image type. Use JPG, PNG, WEBP or GIF.';
+        } elseif ((int)$file['size'] > 5 * 1024 * 1024) {
+            $uploadMsg = 'error:Image is larger than 5 MB.';
+        } elseif (@getimagesize($file['tmp_name']) === false) {
+            $uploadMsg = 'error:The uploaded file is not a valid image.';
         } else {
             $newName = 'prod_' . bin2hex(random_bytes(8)) . '.' . $ext;
-            $dest = $targetDir . $newName;
-            if (move_uploaded_file($file['tmp_name'], $dest)) {
+            if (move_uploaded_file($file['tmp_name'], $targetDir . $newName)) {
                 $uploadMsg = 'ok:Image uploaded: ' . $newName;
-                $_POST['image_key'] = $newName; // Auto-fill image_key
+                $_POST['image_key'] = $newName; // New upload wins over the hidden field
+                unset($_POST['remove_img']);
             } else {
                 $uploadMsg = 'error:Failed to upload image.';
             }
         }
-    } else {
-        $uploadMsg = 'error:No file uploaded.';
+    } elseif ($file && $err !== UPLOAD_ERR_NO_FILE) {
+        $uploadMsg = 'error:Upload failed (code ' . (int)$err . ').';
     }
 }
 
 // Handle POST (add/edit)
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product']) && !str_starts_with($uploadMsg, 'error:')) {
     verify_csrf();
     $data = [
         'sku'             => trim($_POST['sku'] ?? ''),
@@ -62,12 +66,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         'moq'             => max(1,(int)($_POST['moq'] ?? 1)),
         'stock'           => max(0,(int)($_POST['stock'] ?? 0)),
         'wattage'         => trim($_POST['wattage'] ?? '') ?: null,
-        'image_key'       => trim($_POST['image_key'] ?? '') ?: null,
+        'image_key'       => !empty($_POST['remove_img'])
+                                ? null
+                                : (trim($_POST['image_key'] ?? '') ?: null),
         'emoji'           => trim($_POST['emoji'] ?? '💡'),
         'description'     => trim($_POST['description'] ?? ''),
         'is_electrical'   => !empty($_POST['is_electrical']),
         'wholesale'       => !empty($_POST['wholesale']),
-        'active'          => !empty($_POST['active']) ? 1 : 1,
+        'active'          => !empty($_POST['active']) ? 1 : 0,
         'rating'          => (float)($_POST['rating'] ?? 4.8),
     ];
 
@@ -83,27 +89,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             $edit = null;
             $editId = 0;
         } catch (PDOException $e) {
-            $msg = 'error:Could not save. ' . htmlspecialchars($e->getMessage());
+            error_log('Admin product save failed: ' . $e->getMessage());
+            $msg = 'error:Could not save. Check that the SKU is unique and all required fields are valid.';
         }
     }
 }
 
-// Duplicate
-if (isset($_GET['dup']) && is_numeric($_GET['dup'])) {
+// Duplicate (POST + CSRF only)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['dup_product'])) {
     verify_csrf();
-    $src = $pdo->prepare("SELECT * FROM products WHERE id=:id"); $src->execute(['id'=>(int)$_GET['dup']]); $row = $src->fetch();
+    $src = $pdo->prepare("SELECT * FROM products WHERE id=:id");
+    $src->execute(['id' => (int)$_POST['dup_product']]);
+    $row = $src->fetch();
     if ($row) {
         unset($row['id'],$row['pcs_per_carton'],$row['created_at'],$row['updated_at']);
-        $row['sku']  = $row['sku'] . '-COPY';
+        $base = $row['sku'] . '-COPY';
+        $sku  = $base;
+        $n    = 2;
+        $check = $pdo->prepare("SELECT 1 FROM products WHERE sku = ?");
+        while (true) {
+            $check->execute([$sku]);
+            if (!$check->fetchColumn()) {
+                break;
+            }
+            $sku = $base . $n;
+            $n++;
+        }
+        $row['sku']  = $sku;
         $row['name'] = $row['name'] . ' — Copy';
         try { saveProduct($pdo, $row); $msg='ok:Product duplicated.'; } catch (PDOException $e) { $msg='error:SKU already exists. Edit the duplicate SKU.'; }
     }
 }
 
-// Delete (soft)
-if (isset($_GET['del']) && is_numeric($_GET['del'])) {
+// Delete (soft) — POST + CSRF only
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['del_product'])) {
     verify_csrf();
-    deleteProduct($pdo, (int)$_GET['del']);
+    deleteProduct($pdo, (int)$_POST['del_product']);
     $msg = 'ok:Product deactivated.';
 }
 
@@ -180,7 +201,7 @@ body{font-family:'Manrope',system-ui,sans-serif;background:#F6F7F2;}
             
             <?php if (!empty($edit['image_key'])): ?>
             <div class="flex items-center gap-4 mb-3">
-              <img src="/assets/img/<?= htmlspecialchars($edit['image_key']) ?>" class="img-preview" onerror="this.src='/assets/img/pillar.png'">
+              <img src="<?= htmlspecialchars(productImage($edit['image_key'])) ?>" class="img-preview" onerror="this.src='/assets/img/pillar.png'">
               <div class="flex-1">
                 <p class="text-xs text-gray-500">Current image: <?= htmlspecialchars($edit['image_key']) ?></p>
                 <button type="button" onclick="document.getElementById('remove_img').value='1'; document.getElementById('img_remove_msg').textContent='Will remove image on save';" class="text-xs text-red-600 hover:text-red-800 underline">Remove image</button>
@@ -189,6 +210,12 @@ body{font-family:'Manrope',system-ui,sans-serif;background:#F6F7F2;}
               </div>
             </div>
             <?php endif; ?>
+
+            <div class="mt-2">
+              <label class="label">Image key (filename)</label>
+              <input name="image_key" value="<?= htmlspecialchars($edit['image_key'] ?? '') ?>" class="input" placeholder="pillar.png">
+              <p class="text-xs text-gray-500 mt-1">Leave blank to use the emoji fallback. Uploading a file overrides this.</p>
+            </div>
           </div>
           
           <div><label class="label">Emoji</label><input name="emoji" value="<?= htmlspecialchars($edit['emoji']??'💡') ?>" class="input" maxlength="8" placeholder="💡"></div>
@@ -196,6 +223,7 @@ body{font-family:'Manrope',system-ui,sans-serif;background:#F6F7F2;}
           <div class="flex gap-4 text-sm">
             <label><input type="checkbox" name="is_electrical" value="1" <?= !empty($edit['is_electrical'])?'checked':'' ?>> Electrical</label>
             <label><input type="checkbox" name="wholesale" value="1" <?= !empty($edit['wholesale'])?'checked':'' ?>> Wholesale</label>
+            <label><input type="checkbox" name="active" value="1" <?= (!$edit || !empty($edit['active']))?'checked':'' ?>> Active</label>
           </div>
           <button type="submit" class="w-full py-2.5 font-semibold text-white rounded-lg" style="background:#0B3D2E">💾 Save Product</button>
           <?php if ($edit): ?><a href="/admin/products.php" class="block text-center text-sm text-gray-400 mt-2">Cancel Edit</a><?php endif; ?>
@@ -214,7 +242,7 @@ body{font-family:'Manrope',system-ui,sans-serif;background:#F6F7F2;}
             <?php foreach ($products as $p): ?>
             <tr class="hover:bg-gray-50 <?= $p['id']===$editId?'bg-yellow-50':'' ?>">
               <td class="p-3">
-                <img src="/assets/img/<?= htmlspecialchars($p['image_key']??'pillar') ?>" class="w-12 h-12 object-cover rounded" onerror="this.src='/assets/img/pillar.png'">
+                <img src="<?= htmlspecialchars(productImage($p['image_key'] ?? null)) ?>" class="w-12 h-12 object-cover rounded" onerror="this.src='/assets/img/pillar.png'">
               </td>
               <td class="p-3 font-mono text-xs text-gray-400"><?= htmlspecialchars($p['sku']) ?></td>
               <td class="p-3 font-semibold text-gray-800 max-w-[180px] truncate"><?= htmlspecialchars($p['name']) ?></td>
@@ -224,10 +252,14 @@ body{font-family:'Manrope',system-ui,sans-serif;background:#F6F7F2;}
               <td class="p-3">
                 <div class="flex gap-1">
                   <a href="?edit=<?= (int)$p['id'] ?>" class="text-xs px-2 py-1 rounded" style="background:#eff6ff;color:#1d4ed8">Edit</a>
-                  <a href="?dup=<?= (int)$p['id'] ?>&csrf_token=<?= csrf_token() ?>" class="text-xs px-2 py-1 rounded" style="background:#fefce8;color:#a16207"
-                     onclick="return confirm('Duplicate this product?')">Dup</a>
-                  <a href="?del=<?= (int)$p['id'] ?>&csrf_token=<?= csrf_token() ?>" class="text-xs px-2 py-1 rounded" style="background:#fef2f2;color:#dc2626"
-                     onclick="return confirm('Deactivate this product?')">Del</a>
+                  <form method="POST" style="display:inline" onsubmit="return confirm('Duplicate this product?')">
+                    <?= csrf_field() ?>
+                    <button type="submit" name="dup_product" value="<?= (int)$p['id'] ?>" class="text-xs px-2 py-1 rounded" style="background:#fefce8;color:#a16207">Dup</button>
+                  </form>
+                  <form method="POST" style="display:inline" onsubmit="return confirm('Deactivate this product?')">
+                    <?= csrf_field() ?>
+                    <button type="submit" name="del_product" value="<?= (int)$p['id'] ?>" class="text-xs px-2 py-1 rounded" style="background:#fef2f2;color:#dc2626">Del</button>
+                  </form>
                 </div>
               </td>
             </tr>

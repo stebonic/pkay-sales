@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
             $addMsg = 'Added to cart';
         }
     }
-    header('Location: ?page=cart');
+    header('Location: ' . (!empty($_POST['buy_now']) ? '?page=checkout' : '?page=cart'));
     exit;
 }
 
@@ -42,7 +42,7 @@ $maxCarton = floor($p['stock'] / $pcs);
 ?>
 <div class="text-sm text-gray-500">Home / <?=e($p['category'])?> / <?=e($p['subcategory'])?> / <?=e($p['name'])?></div>
 <div class="grid md:grid-cols-2 gap-6 mt-4">
-<div><img src="/assets/img/<?=e($p['image_key'] ?: 'pillar')?>.png" onerror="this.onerror=null;this.src='/assets/img/pillar.png'" class="w-full rounded-2xl bg-white p-4"><div class="mt-2">⭐ <?=e($p['rating'])?> (<?=e($p['reviews'])?> reviews) • <?=e($p['sold'])?> sold • Stock <?=e($p['stock'])?> pcs (<?=floor($p['stock'] / max(1, $pcs))?> cartons)</div></div>
+<div><img src="<?=e(productImage($p['image_key'] ?? null))?>" data-fallback="/assets/img/pillar.png" class="w-full rounded-2xl bg-white p-4"><div class="mt-2">⭐ <?=e($p['rating'])?> (<?=e($p['reviews'])?> reviews) • <?=e($p['sold'])?> sold • Stock <?=e($p['stock'])?> pcs (<?=floor($p['stock'] / max(1, $pcs))?> cartons)</div></div>
 <div>
 <h1 class="text-3xl font-extrabold"><?=e($p['name'])?></h1>
 <p class="text-gray-500">SKU <?=e($p['sku'])?> • Model <?=e($p['model'])?> • Brand <?=e($p['brand'])?> • Wattage <?=e($p['wattage'])?></p>
@@ -61,19 +61,7 @@ $maxCarton = floor($p['stock'] / $pcs);
 <label class="label">Qty</label>
 <input type="number" name="qty" value="1" min="1" max="<?=max(1, $p['stock'])?>" class="input !w-24">
 <button type="submit" class="btn-primary">Add to Cart</button>
-<button type="button" class="btn-accent" onclick="document.getElementById('buyNowForm').submit()">Buy Now</button>
-</form>
-<form id="buyNowForm" method="post" action="?page=checkout" style="display:none">
-<?= csrf_field() ?>
-<input type="hidden" name="action" value="place">
-<input type="hidden" name="customer_name" value="">
-<input type="hidden" name="phone" value="">
-<input type="hidden" name="town" value="Kumasi">
-<input type="hidden" name="address" value="">
-<input type="hidden" name="payment_method" value="Cash on Delivery">
-<input type="hidden" name="quick_add_id" value="<?=e($p['id'])?>">
-<input type="hidden" name="quick_add_mode" value="retail">
-<input type="hidden" name="quick_add_qty" value="1">
+<button type="submit" name="buy_now" value="1" class="btn-accent">Buy Now</button>
 </form>
 <p class="text-sm mt-2">Minimum Order: <?=e($p['moq'])?> pcs for wholesale. Carton max: <?=$maxCarton?> cartons.</p>
 <div class="mt-4"><b>Description</b><p><?=e($p['description'])?></p></div>
@@ -101,7 +89,7 @@ $maxCarton = floor($p['stock'] / $pcs);
 <h2 class="text-2xl font-bold mt-8">Related products</h2>
 <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-3">
 <?php
-$st = $pdo->prepare("SELECT * FROM products WHERE category=:cat AND id!=:id LIMIT 4");
+$st = $pdo->prepare("SELECT * FROM products WHERE category=:cat AND id!=:id AND active=true LIMIT 4");
 $st->execute(['cat' => $p['category'], 'id' => $p['id']]);
 foreach ($st->fetchAll() as $r) echo productCard($r);
 ?>

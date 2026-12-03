@@ -1,10 +1,9 @@
 <?php
-require_once __DIR__ . '/../includes/header.php';
-
 $pageTitle = 'My Orders — PKAY Sales';
+require_once __DIR__ . '/../includes/header.php';
 $placed = !empty($_GET['placed']);
 $lastOrder = $_SESSION['last_order'] ?? null;
-$orders = getOrders($pdo, 20);
+$orders = getOrdersByIds($pdo, $_SESSION['my_orders'] ?? [], 20);
 ?>
 <h1 class="text-3xl font-extrabold">My Orders</h1>
 <?php if ($placed && $lastOrder): ?>

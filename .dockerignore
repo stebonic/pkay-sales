@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+node_modules
+vendor
+.omo
+.playwright-mcp
+pkaysales.txt

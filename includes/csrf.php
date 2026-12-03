@@ -16,13 +16,13 @@ function csrf_field(): string {
 function verify_csrf(): void {
     $token = $_POST['csrf_token'] ?? '';
     if (!hash_equals(csrf_token(), $token)) {
-        http_response_code(403);
+        if (!headers_sent()) http_response_code(403);
         die('<h2 style="font-family:sans-serif;padding:2rem">Invalid request. Please go back and try again.</h2>');
     }
 }
 
-function e(string $v): string {
-    return htmlspecialchars($v, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+function e(?string $v): string {
+    return htmlspecialchars($v ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8');
 }
 
 // ============================================================

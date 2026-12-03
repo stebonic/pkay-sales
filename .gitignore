@@ -1,10 +1,9 @@
 .env
-assets/img/*.png
-assets/img/*.jpg
-assets/img/*.jpeg
-assets/img/*.webp
 assets/css/style.css
 vendor/
 *.log
 .DS_Store
 Thumbs.db
+.omo/
+.playwright-mcp/
+pkaysales.txt

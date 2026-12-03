@@ -48,7 +48,7 @@ if ($ids) {
 <a href="?page=product&id=<?= (int)$p['id'] ?>" class="text-sm font-semibold text-gray-800 mb-2 hover:text-green-700 line-clamp-2 flex-1"><?= esc($p['name']) ?></a>
 <div class="font-bold text-sm mb-2" style="color:#0B3D2E"><?= money((float)$p['retail_price']) ?></div>
 <div class="flex gap-1.5">
-<form method="post" class="flex-1">
+<form method="post" action="?page=cart" class="flex-1">
 <?= csrf_field() ?>
 <input type="hidden" name="action" value="add">
 <input type="hidden" name="id" value="<?= (int)$p['id'] ?>">

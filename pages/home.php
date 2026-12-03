@@ -1,7 +1,6 @@
 <?php
-require_once __DIR__ . '/../includes/header.php';
-
 $pageTitle = 'PKAY Sales — Electrical Wholesale & Retail, Kumasi Ghana';
+require_once __DIR__ . '/../includes/header.php';
 
 $lowMoqProducts = getProducts($pdo, ['category' => 'Electrical & Lighting', 'moq_min' => 10, 'moq_max' => 49, 'limit' => 8, 'sort' => 'popular']);
 $cartonProducts = getProducts($pdo, ['category' => 'Electrical & Lighting', 'moq_min' => 500, 'limit' => 8, 'sort' => 'popular']);

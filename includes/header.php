@@ -1,6 +1,9 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) session_start();
+// Buffer output so POST handlers that run after the layout header can still
+// send Location/status headers (e.g. add-to-cart, delivery, checkout).
+ob_start();
 require_once dirname(__DIR__) . '/config.php';
+if (session_status() === PHP_SESSION_NONE) session_start();
 require_once dirname(__DIR__) . '/db/connection.php';
 require_once dirname(__DIR__) . '/includes/functions.php';
 require_once dirname(__DIR__) . '/includes/csrf.php';
@@ -39,6 +42,7 @@ $categories = [
 <meta name="description" content="PKAY Sales — One trusted seller in Kumasi, Ghana. Electrical, lighting, wholesale and retail. Fast delivery.">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="/assets/js/tailwind.config.js"></script>
+<script src="/assets/js/app.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
