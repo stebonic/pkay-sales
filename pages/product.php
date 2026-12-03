@@ -37,7 +37,7 @@ if (!$p) {
     require_once __DIR__ . '/../includes/footer.php';
     exit;
 }
-$pcs = pcsPerCarton($p);
+$pcs = pcsPerCarton((int)$p['pcs_box'], (int)$p['box_ctn']);
 $maxCarton = floor($p['stock'] / $pcs);
 ?>
 <div class="text-sm text-gray-500">Home / <?=e($p['category'])?> / <?=e($p['subcategory'])?> / <?=e($p['name'])?></div>

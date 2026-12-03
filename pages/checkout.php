@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/../includes/header.php';
 
+$t = cartTotals($pdo, $_SESSION['cart'] ?? [], $settings);
+
 // Checkout rate limit: 10 attempts per 5 minutes per plan fix #7
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['place'])) {
     if (!rate_limit('checkout', 10, 300)) {
@@ -64,12 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['place'])) {
     }
 }
 
-$t = cartTotals($pdo, $_SESSION['cart'] ?? [], $settings);
-$promoPercent = 0;
-if (!empty($_SESSION['promo'])) {
-    $promoPercent = (float)$settings['promo_percent'];
-}
-$promoDisc = round($t['subtotal'] * $promoPercent / 100, 2);
+
 ?>
 <h1 class="text-3xl font-extrabold">Checkout</h1><?php if (!empty($err)) echo "<div class='bg-red-100 p-3 rounded mt-2'>".e($err)."</div>"; if (!$t['lines']) echo "<p class='mt-4'>Your cart is empty</p>"; else {?>
 <form method="post" class="grid md:grid-cols-2 gap-4 mt-4">

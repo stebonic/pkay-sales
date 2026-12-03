@@ -54,10 +54,12 @@ define('WHATSAPP_NO',  $env['WHATSAPP'] ?? '+233551234567');
 define('APP_ENV',      $env['APP_ENV'] ?? 'development');
 define('APP_URL',      $env['APP_URL'] ?? 'http://localhost:8000');
 
-// Session security settings — hard requirements
-ini_set('session.cookie_httponly', 1);
-ini_set('session.use_strict_mode', 1);
-ini_set('session.cookie_samesite', 'Lax');
-if (APP_ENV === 'production') {
-    ini_set('session.cookie_secure', 1);
+// Session security settings — hard requirements (must be set before session_start)
+if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.cookie_httponly', 1);
+    ini_set('session.use_strict_mode', 1);
+    ini_set('session.cookie_samesite', 'Lax');
+    if (APP_ENV === 'production') {
+        ini_set('session.cookie_secure', 1);
+    }
 }

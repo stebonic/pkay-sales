@@ -4,11 +4,15 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 header("Content-Security-Policy: "
     . "default-src 'self'; "
-    . "script-src 'self' cdn.tailwindcss.com cdnjs.cloudflare.com; "
-    . "style-src 'self' 'unsafe-inline' fonts.googleapis.com cdn.tailwindcss.com; "
+    . "script-src 'self' cdn.tailwindcss.com; "
+    . "style-src 'self' 'unsafe-inline' cdn.tailwindcss.com; "
     . "font-src fonts.gstatic.com data:; "
     . "img-src 'self' data:; "
-    . "connect-src 'self';");
+    . "connect-src 'self'; "
+    . "object-src 'none'; "
+    . "base-uri 'self'; "
+    . "frame-ancestors 'none'; "
+    . "form-action 'self';");
 
 if ((getenv('APP_ENV') ?: 'development') === 'production') {
     $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')

@@ -29,44 +29,6 @@ $allCategories = [
     ['name' => 'Spare Parts', 'icon' => '⚙️', 'slug' => 'Spare Parts'],
     ['name' => 'Building Materials', 'icon' => '🏗️', 'slug' => 'Building Materials'],
 ];
-
-function productCard(array $p): string {
-    $img = '<div style="background:linear-gradient(135deg,#0B3D2E22,#FF6B0022);min-height:140px;" class="flex items-center justify-center text-5xl">' . esc($p['emoji'] ?? '💡') . '</div>';
-    $isElec = !empty($p['is_electrical']);
-    $ws = (float)($p['wholesale_price'] ?? 0);
-    $ret = (float)($p['retail_price'] ?? $p['price']);
-    $ctn = (float)($p['carton_price'] ?? 0);
-    $moq = (int)($p['moq'] ?? 1);
-    $pcsCtn = (int)($p['pcs_per_carton'] ?? ($p['pcs_box'] * $p['box_ctn']));
-
-    $url = '/?page=product&id=' . (int)$p['id'];
-
-    $priceHtml = $isElec
-        ? '<div class="text-xs text-gray-500 mb-1">Retail: <span class="font-semibold text-gray-700">' . money($ret) . '</span></div>
-           <div class="text-xs text-gray-500 mb-1">Wholesale: <span class="font-bold" style="color:#0B3D2E">' . money($ws) . '/pc</span> (MOQ ' . $moq . ')</div>
-           <div class="font-extrabold text-base" style="color:#FF6B00">' . money($ctn) . ' / carton</div>'
-        : '<div class="font-bold text-lg text-gray-800">' . money((float)$p['price']) . '</div>';
-
-    $moqBadge = $moq > 1 ? '<span class="badge badge-green absolute top-2 left-2">MOQ ' . esc((string)$moq) . '</span>' : '';
-
-    return '<a href="' . esc($url) . '" class="card flex flex-col hover:shadow-md transition-shadow">
-      <div class="relative">' . $img . $moqBadge . '</div>
-      <div class="p-3 flex flex-col flex-1">
-        <div class="text-xs text-gray-400 mb-1">' . esc($p['brand'] ?? '') . ' · ' . esc($p['subcategory'] ?? '') . '</div>
-        <div class="text-sm font-semibold text-gray-800 leading-tight mb-2 line-clamp-2">' . esc($p['name']) . '</div>
-        ' . $priceHtml . '
-        <div class="text-xs text-gray-400 mt-2">⭐ ' . esc((string)$p['rating']) . ' · ' . esc((string)$p['sold']) . ' sold</div>
-        <form method="post" action="?page=cart" class="mt-3">
-        ' . csrf_field() . '
-        <input type="hidden" name="action" value="add">
-        <input type="hidden" name="id" value="' . (int)$p['id'] . '">
-        <input type="hidden" name="mode" value="retail">
-        <input type="hidden" name="qty" value="1">
-        <button type="submit" class="btn-primary btn-sm flex-1 text-center text-xs w-full">Add to Cart</button>
-        </form>
-      </div>
-    </a>';
-}
 ?>
 <div class="max-w-7xl mx-auto px-4 py-6">
 <div class="flex gap-6">
