@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['place'])) {
         $addr   = mb_substr(trim($_POST['address'] ?? ''), 0, 255);
         $pm     = $_POST['payment_method'] ?? 'Cash on Delivery';
 
-        $allowed_pm = ['Cash on Delivery', 'MTN MoMo', 'Telecel Cash', 'Bank Transfer', 'Card'];
+        $allowed_pm = ['Cash on Delivery', 'MTN MoMo', 'Telecel Cash', 'AirtelTigo Money', 'Bank Transfer', 'Card (confirm on WhatsApp)'];
         if (!in_array($pm, $allowed_pm)) $pm = 'Cash on Delivery';
 
         $err = '';
@@ -90,8 +90,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['place'])) {
 <textarea name="address" required class="input"></textarea>
 <label class="label">Payment Method</label>
 <select name="payment_method" class="input">
-<option>Cash on Delivery</option><option>MTN MoMo</option><option>Telecel Cash</option><option>Bank Transfer</option><option>Card</option>
+<option>Cash on Delivery</option><option>MTN MoMo</option><option>Telecel Cash</option><option>AirtelTigo Money</option><option>Bank Transfer</option><option>Card (confirm on WhatsApp)</option>
 </select>
+<p class="text-xs text-gray-500 mt-1">Online payment is not automated. We confirm MoMo, bank, and card payments on WhatsApp before dispatch.</p>
 <button type="submit" class="btn-accent w-full mt-2">Place Order</button>
 </div>
 <div class="card">

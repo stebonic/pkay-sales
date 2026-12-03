@@ -83,7 +83,7 @@ $maxCarton = floor($p['stock'] / $pcs);
 <tr><td class="p-2">10 Cartons -5%</td><td><?=10 * $pcs?> pcs</td><td><?=money($p['carton_price'] * 0.95)?></td><td><?=money($p['carton_price'] * 10 * 0.95)?></td></tr>
 <tr><td class="p-2">50 Cartons -10%</td><td><?=50 * $pcs?> pcs</td><td><?=money($p['carton_price'] * 0.90)?></td><td><?=money($p['carton_price'] * 50 * 0.90)?></td></tr>
 </table>
-<div class="mt-4"><b>Delivery</b><p class="text-sm">Kumasi same-day on selected orders. Nationwide 1-3 working days after WhatsApp confirmation. Pickup free in Kumasi. Cash on Delivery, MTN MoMo, Telecel Cash, bank transfer or card. For carton orders, delivery is quoted by town in RFQ - Tema / Kumasi pickup available.</p></div>
+<div class="mt-4"><b>Delivery</b><p class="text-sm">Kumasi same-day on selected orders. Nationwide 1-3 working days after WhatsApp confirmation. Pickup free in Kumasi. Cash on Delivery, MTN MoMo, Telecel Cash, AirtelTigo Money, bank transfer or card (confirmed on WhatsApp). For carton orders, delivery is quoted by town in RFQ - Tema / Kumasi pickup available.</p></div>
 </div></div>
 
 <h2 class="text-2xl font-bold mt-8">Related products</h2>

@@ -5,11 +5,26 @@ require_once __DIR__ . '/connection.php';
 $pdo = getPDO();
 echo "Connected to database.\n";
 
-// Seed admin
-$hash = password_hash('pkay123', PASSWORD_DEFAULT);
-$stmt = $pdo->prepare("INSERT INTO admins (email, password_hash) VALUES (:e, :h) ON CONFLICT (email) DO UPDATE SET password_hash=:h");
-$stmt->execute(['e' => 'admin@pkaysales.com', 'h' => $hash]);
-echo "Admin user seeded (admin@pkaysales.com / pkay123).\n";
+// Seed admin. This script runs on every container boot, so never overwrite an
+// existing password here: an upsert would silently reset a changed password.
+$adminEmail = getenv('ADMIN_EMAIL') ?: 'admin@pkaysales.com';
+$adminPassword = getenv('ADMIN_PASSWORD');
+$generatedPassword = false;
+if ($adminPassword === false || $adminPassword === '') {
+    $adminPassword = bin2hex(random_bytes(8));
+    $generatedPassword = true;
+}
+$stmt = $pdo->prepare("INSERT INTO admins (email, password_hash) VALUES (:e, :h) ON CONFLICT (email) DO NOTHING");
+$stmt->execute(['e' => $adminEmail, 'h' => password_hash($adminPassword, PASSWORD_DEFAULT)]);
+if ($stmt->rowCount() > 0) {
+    echo "Admin user created ({$adminEmail}).\n";
+    if ($generatedPassword) {
+        echo "Temporary admin password: {$adminPassword}\n";
+        echo "Set ADMIN_PASSWORD before seeding or change it in Admin → Settings immediately.\n";
+    }
+} else {
+    echo "Admin user already exists; password left unchanged.\n";
+}
 
 // Seed settings
 $pdo->exec("INSERT INTO settings (id, store_name, whatsapp, announcement, pickup_fee, standard_fee, express_fee, nationwide_fee, promo_code, promo_percent)

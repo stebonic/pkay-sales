@@ -38,3 +38,4 @@ if (!is_file($pageFile)) {
 }
 
 require $pageFile;
+require_once __DIR__ . '/includes/footer.php';
