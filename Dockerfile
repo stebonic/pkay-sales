@@ -5,6 +5,7 @@ RUN apt-get update && apt-get install -y \
     libpq-dev \
     zlib1g-dev \
     libonig-dev \
+    ca-certificates \
     && docker-php-ext-install pdo pdo_pgsql mbstring
 
 # Set working directory
