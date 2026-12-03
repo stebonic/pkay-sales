@@ -17,5 +17,8 @@ COPY . .
 # Expose port for Render (Render injects $PORT at runtime)
 EXPOSE 8000
 
+# Render's managed PostgreSQL requires TLS
+ENV PGSSLMODE=require
+
 # Start PHP built-in server on Render's PORT
 CMD php -S 0.0.0.0:$PORT -t /app
